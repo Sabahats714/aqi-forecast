@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "1 Backfill (120 days)", "type": "debugpy", "request": "launch", "module": "src.backfill", "args": ["--days", "120"], "envFile": "${workspaceFolder}/.env" },
+    { "name": "2 Train all models", "type": "debugpy", "request": "launch", "module": "src.train", "envFile": "${workspaceFolder}/.env" },
+    { "name": "3 Ingest (hourly job)", "type": "debugpy", "request": "launch", "module": "src.ingest", "envFile": "${workspaceFolder}/.env" },
+    { "name": "4 Agent graph", "type": "debugpy", "request": "launch", "module": "src.agents.graph", "envFile": "${workspaceFolder}/.env" },
+    { "name": "5 EDA + SHAP", "type": "debugpy", "request": "launch", "module": "src.explain", "envFile": "${workspaceFolder}/.env" },
+    { "name": "6 Dashboard (Gradio)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/app.py", "envFile": "${workspaceFolder}/.env" },
+    { "name": "Offline tests", "type": "debugpy", "request": "launch", "module": "tests.test_core" }
+  ]
+}

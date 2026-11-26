@@ -1,0 +1,8 @@
+# Dashboard (Hugging Face Space / Render) - lightweight
+gradio>=4.44
+pandas>=2.0
+numpy>=1.24
+matplotlib>=3.7
+requests>=2.31
+python-dotenv>=1.0
+hopsworks[python]>=4.2

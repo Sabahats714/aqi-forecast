@@ -1,0 +1,16 @@
+# Feature / training / agent pipeline (GitHub Actions + local VS Code env)
+# In CI the CPU build of torch is installed first:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+pandas>=2.0
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.3
+statsmodels>=0.14
+torch>=2.1
+matplotlib>=3.7
+requests>=2.31
+python-dotenv>=1.0
+joblib>=1.3
+hopsworks[python]>=4.2
+langgraph>=0.2
+shap>=0.44
+lime>=0.2.0.1
