@@ -8,3 +8,6 @@ models/
 .ipynb_checkpoints/
 .DS_Store
 # reports/eda and reports/shap ARE committed (the dashboard displays them)
+
+*_log.txt
+.vscode/settings.json
