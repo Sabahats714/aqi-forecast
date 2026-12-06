@@ -35,7 +35,8 @@ def read(name: str) -> pd.DataFrame:
     except Exception as e:  # keep the dashboard alive even if the store is unreachable
         print(f"[dashboard] read {name} failed: {e}")
         df = pd.DataFrame()
-    _CACHE[name] = (time.time(), df)
+    if len(df):  # never cache an empty/failed read, so "Refresh data" really retries
+        _CACHE[name] = (time.time(), df)
     return df
 
 
@@ -91,7 +92,9 @@ def _gallery(sub: str) -> list[str]:
 def load_all():
     fc = latest_forecast()
     feats = read(C.FEATURE_FG)
-    obs = feats[feats["city"] == C.CITY].tail(24) if len(feats) else None
+    # the store returns rows unordered: sort by time first, otherwise the line zig-zags across months
+    obs = (feats[feats["city"] == C.CITY].drop_duplicates("timestamp").sort_values("timestamp").tail(24)
+           if len(feats) else None)
 
     if fc is None:
         status = "No forecasts yet. Run the backfill, train the models and run the agent graph first."

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import joblib
@@ -134,23 +135,47 @@ class HopsworksStore(_BaseStore):
         if name not in self._fgs:
             pk, et = FG_SPECS[name]
             self._fgs[name] = self.fs.get_or_create_feature_group(
-                name=name, version=1, primary_key=pk, event_time=et,
+                name=name, version=C.FG_VERSION, primary_key=pk, event_time=et,
                 description=f"{name} for the weather/AQI forecasting pipeline", online_enabled=False,
+                time_travel_format=C.TIME_TRAVEL_FORMAT,
             )
+            try:  # statistics jobs are extra Spark jobs; the free tier quota cannot run many at once
+                self._fgs[name].statistics_config = False
+                self._fgs[name].update_statistics_config()
+            except Exception as e:
+                print(f"[store] could not disable statistics for {name}: {type(e).__name__}")
         return self._fgs[name]
 
     def read(self, name: str) -> pd.DataFrame:
-        try:
-            df = self._fg(name).read()
-        except Exception as e:  # empty / not materialised yet
-            print(f"[store] read({name}) -> empty ({type(e).__name__}: {e})")
-            return pd.DataFrame()
-        return _parse_times(df)
+        last = None
+        for attempt in range(2):  # the query service can time out on a cold start -> retry once
+            try:
+                return _parse_times(self._fg(name).read())
+            except Exception as e:  # empty / not materialised yet / timeout
+                last = e
+                time.sleep(3)
+        print(f"[store] read({name}) -> empty ({type(last).__name__}: {last})")
+        return pd.DataFrame()
 
     def upsert(self, name: str, df: pd.DataFrame, keys=None) -> None:
         if df is None or len(df) == 0:
             return
-        self._fg(name).insert(_prepare(df), write_options={"wait_for_job": False})
+        df = _prepare(df)
+        for c in df.columns:  # one stable numeric type (double) so batches never clash
+            if pd.api.types.is_integer_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]):
+                df[c] = df[c].astype("float64")
+        if name == C.RAW_FG:  # fixed raw schema: every source column always present, as double
+            for c in C.RAW_VALUE_COLS:
+                if c not in df.columns:
+                    df[c] = np.nan
+                df[c] = pd.to_numeric(df[c], errors="coerce").astype("float64")
+        fg = self._fg(name)
+        for f in fg.features:  # columns known to the feature group but absent in this batch
+            if f.name not in df.columns:
+                df[f.name] = np.nan
+        # wait for each materialization job: they then run one after another, because the free
+        # Hopsworks tier has a small Spark quota and rejects jobs started in parallel
+        fg.insert(df, write_options={"wait_for_job": True})
 
     append = upsert
 

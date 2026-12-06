@@ -22,6 +22,9 @@ def logged_llm_call(agent: str, prompt: str, system: str = "You are a concise as
         return None
     body = {"model": C.GROQ_MODEL, "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+    if "gpt-oss" in C.GROQ_MODEL:  # reasoning models: keep thinking short and leave token room for the answer
+        body["reasoning_effort"] = "low"
+        body["max_tokens"] = max_tokens + 1000
     headers = {"Authorization": f"Bearer {C.GROQ_API_KEY}", "Content-Type": "application/json"}
     for attempt in range(1, retries + 1):
         t0 = time.perf_counter()

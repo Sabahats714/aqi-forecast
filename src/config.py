@@ -49,6 +49,17 @@ REPORT_FG = "weather_reports"
 COMPARE_FG = "model_comparison"
 
 # ------------------------------------------------------------------- metrics
+FG_VERSION = int(os.getenv("FG_VERSION", "3"))
+TIME_TRAVEL_FORMAT = os.getenv("TIME_TRAVEL_FORMAT", "HUDI")  # HUDI | DELTA | NONE
+
+# every raw source column, always stored as double (stable Hopsworks schema)
+RAW_VALUE_COLS = [
+    "temp_c_ow", "humidity_ow", "wind_speed_ow", "wind_dir_ow", "precip_mm_ow", "pm25_ow", "aqi_ow",
+    "aqi_aq", "pm25_aq",
+    "temp_c_om", "humidity_om", "precip_mm_om", "wind_speed_om", "wind_dir_om", "aqi_om", "pm25_om",
+    "uv_index_om",
+]
+
 HORIZON = 24  # hours ahead
 
 # columns that are forecast (each gets its own model). rain_flag -> rain probability,
